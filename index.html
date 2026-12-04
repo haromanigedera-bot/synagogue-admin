@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ניהול — מסך בית הכנסת</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#132163;--navy2:#22307E;--gold:#B8942F;--gold-dk:#6E5416;
+  --bg:#f4f2ec;--card:#fff;--line:#e2ded2;--muted:#7d786a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);font-family:'Heebo',sans-serif;color:#23201a;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+header{background:var(--navy);color:#fff;padding:14px 0;margin-bottom:16px}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:0;padding-bottom:0}
+header h1{font-size:19px;font-weight:700;flex:1}
+.badge{background:rgba(255,255,255,.14);padding:3px 10px;border-radius:12px;font-size:12px}
+.badge.dirty{background:#c9781f}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;font-weight:700;margin-bottom:10px;color:var(--navy)}
+h3{font-size:14px;font-weight:700;margin:14px 0 6px;color:var(--gold-dk)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:14px;background:#fff}
+textarea{resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+button{padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#fff;
+  font-family:inherit;font-size:14px;cursor:pointer;font-weight:500}
+button:hover{background:#faf8f2}
+.b-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.b-primary:hover{background:var(--navy2)}
+.b-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.b-gold:hover{background:var(--gold-dk)}
+.b-danger{background:#c62828;color:#fff;border-color:#c62828}
+.b-sm{padding:4px 9px;font-size:12.5px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+nav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pane{display:none}.pane.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:right;font-weight:500;color:var(--muted);font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid #f0ede4}
+tr.today{background:#fff8e1}tr.week{background:#f3f6ff}
+.tag{font-size:11px;padding:2px 8px;border-radius:9px;white-space:nowrap}
+.t-today{background:var(--gold);color:#fff}.t-week{background:var(--navy2);color:#fff}
+.t-year{background:#5d4037;color:#fff}
+.muted{color:var(--muted);font-size:12.5px}
+.note{background:#fffbe9;border:1px solid #eddfae;border-radius:8px;padding:10px;font-size:13px;line-height:1.65}
+.warn{background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px;font-size:13px}
+.ok{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px;font-size:13px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#23201a;color:#fff;
+  padding:10px 18px;border-radius:22px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+#gate{max-width:430px;margin:60px auto}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:8px 0}
+.chk input{width:auto}
+.bar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:10px 0;margin-top:16px;display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+
+<!-- ── connect ── -->
+<div id="gate" class="card">
+  <h2>התחברות לריפו הנתונים</h2>
+  <p class="muted" style="margin-bottom:12px;line-height:1.6">
+    הפאנל קורא וכותב ישירות לריפו הפרטי שלך בגיטהאב. אין שרת באמצע.
+  </p>
+  <div class="row">
+    <div><label>שם משתמש בגיטהאב</label><input id="g-user" placeholder="your-username"></div>
+    <div><label>ריפו הנתונים</label><input id="g-repo" placeholder="synagogue-data"></div>
+  </div>
+  <div class="row">
+    <div><label>ריפו האתר הציבורי</label><input id="g-pubrepo" placeholder="haromani.gedera"></div>
+    <div><label>ענף</label><input id="g-branch" value="main"></div>
+  </div>
+  <div class="muted" style="margin-bottom:8px;line-height:1.55">
+    לשם נכתב <code>names.json</code> — רק שמות שאושרו לפרסום. אפשר להשאיר ריק בינתיים.
+  </div>
+  <label style="margin-top:10px">טוקן (Fine-grained, Contents: Read and write)</label>
+  <input id="g-token" type="password" placeholder="github_pat_...">
+  <div class="chk"><input type="checkbox" id="g-save"><label for="g-save" style="margin:0">
+    שמור את הטוקן במכשיר הזה</label></div>
+  <div class="note" style="margin-bottom:12px">
+    בלי סימון, הטוקן נשאר בזיכרון בלבד ונמחק כשתסגור את הלשונית.
+    סמן רק במחשב אישי שלך.
+  </div>
+  <button class="b-primary" style="width:100%" onclick="connect()">התחבר</button>
+  <div id="gate-err" style="margin-top:10px"></div>
+</div>
+
+<!-- ── app ── -->
+<div id="app" style="display:none">
+<header><div class="wrap">
+  <h1>ניהול מסך בית הכנסת <span id="pver" class="badge"
+    style="background:rgba(255,255,255,.10);font-weight:400;direction:ltr"></span></h1>
+  <span class="badge" id="status">טוען…</span>
+  <button class="b-sm" onclick="logout()">התנתק</button>
+</div></header>
+
+<div class="wrap">
+<nav>
+  <button class="on" onclick="tab(this,'p-souls')">נפטרים</button>
+  <button onclick="tab(this,'p-add')">הוספה</button>
+  <button onclick="tab(this,'p-csv')">קבצים</button>
+  <button onclick="tab(this,'p-set')">הגדרות</button>
+  <button onclick="tab(this,'p-hist')">היסטוריה</button>
+</nav>
+
+<!-- souls -->
+<div class="pane on" id="p-souls"><div class="card">
+  <div class="row"><input id="q" placeholder="חיפוש שם או שם הורה" oninput="drawTable()">
+    <select id="filter" onchange="drawTable()">
+      <option value="">כל הרשומות</option><option value="today">אזכרה היום</option>
+      <option value="week">אזכרה השבוע</option><option value="year">בשנה הראשונה</option>
+      <option value="pub">מפורסם באתר</option><option value="nopub">מסך בלבד</option>
+      <option value="men">גברים</option><option value="women">נשים</option>
+      <option value="bad">חסרי תאריך</option>
+    </select></div>
+  <div id="count" class="muted" style="margin-bottom:6px"></div>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+</div></div>
+
+<!-- add / edit -->
+<div class="pane" id="p-add"><div class="card">
+  <h2 id="form-title">הוספת נפטר</h2>
+  <input type="hidden" id="f-id">
+  <div class="row">
+    <div><label>שם הנפטר</label><input id="f-name"></div>
+    <div><label>מין</label><select id="f-gender"><option>זכר</option><option>נקבה</option></select></div>
+  </div>
+  <div class="row">
+    <div><label>שם האב / האם</label><input id="f-parent"></div>
+    <div><label>תורם</label><input id="f-donor"></div>
+  </div>
+  <div class="row">
+    <div><label>יום עברי</label><select id="f-day"></select></div>
+    <div><label>חודש עברי</label><select id="f-month"></select></div>
+    <div><label>שנה עברית</label><input id="f-year" placeholder="תשפג"></div>
+  </div>
+  <div class="row">
+    <div><label>תאריך לועזי</label><input id="f-greg" type="date"></div>
+    <div><label>סוג</label><input id="f-type" value="עילוי נשמת"></div>
+    <div><label>פרסום</label><select id="f-public">
+      <option value="false">רק על המסך בבית הכנסת</option>
+      <option value="true">גם באתר הציבורי (באישור המשפחה)</option>
+    </select></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button class="b-primary" onclick="saveSoul()">שמור ברשימה</button>
+    <button onclick="clearForm()">נקה</button>
+  </div>
+  <div class="muted" style="margin-top:8px">השינוי נכנס לרשימה מיד. הוא יגיע למסך רק אחרי לחיצה על "שמור לגיטהאב" למטה.</div>
+</div></div>
+
+<!-- csv -->
+<div class="pane" id="p-csv">
+  <div class="card">
+    <h2>ייצוא</h2>
+    <label>פורמט הקובץ</label>
+    <select id="csv-fmt" style="max-width:420px" onchange="fmtNote()">
+      <option value="full">מלא — 11 עמודות, כולל דגל הפרסום</option>
+      <option value="compat">תואם לתוכנה השנייה — 10 עמודות</option>
+    </select>
+    <div id="fmt-note" class="note" style="margin:8px 0 12px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="b-gold" onclick="exportCSV('all')">הכל</button>
+      <button class="b-gold" onclick="exportCSV('men')">גברים בלבד</button>
+      <button class="b-gold" onclick="exportCSV('women')">נשים בלבד</button>
+      <button onclick="exportJSON()">גיבוי JSON מלא</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>טעינת קובץ</h2>
+    <label>בחר קובץ CSV</label><input type="file" id="csv-in" accept=".csv">
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button onclick="doImport('append')">הוסף (מדלג על כפילויות)</button>
+      <button class="b-danger" onclick="doImport('replace')">החלפה מלאה</button>
+    </div>
+    <div id="imp-out" style="margin-top:12px"></div>
+    <div class="muted" style="margin-top:10px">
+      עמודות נדרשות: id, שם, מין, שם האם\האב, תורם, יום, חודש, שנה, תאריך לועזי, מסכים
+    </div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="pane" id="p-set"><div class="card">
+  <h2>הגדרות</h2>
+  <h3>בית הכנסת</h3>
+  <div class="row">
+    <div><label>שם</label><input id="s-name"></div>
+    <div><label>עיר</label><input id="s-city"></div>
+  </div>
+  <label>כיתוב משנה</label><textarea id="s-sub" rows="2"></textarea>
+
+  <h3>לוגו</h3>
+  <div class="row">
+    <div><label>העלאת תמונה (עד 900KB)</label><input type="file" id="s-logo" accept="image/*" onchange="uploadLogo(this.files[0])"></div>
+    <div><label>רקע מאחורי הלוגו</label><select id="s-logobg">
+      <option value="cream">שמנת (מומלץ)</option><option value="white">לבן</option><option value="none">ללא</option>
+    </select></div>
+  </div>
+  <div id="logo-prev" style="margin-top:8px"></div>
+
+  <h3>משך תצוגה לכל עמוד (שניות)</h3>
+  <div class="row">
+    <div><label>כנפיים</label><input id="s-i-wings" type="number" min="5" max="120"></div>
+    <div><label>היום</label><input id="s-i-today" type="number" min="5" max="120"></div>
+    <div><label>שבועי</label><input id="s-i-week" type="number" min="5" max="120"></div>
+    <div><label>חודשי</label><input id="s-i-month" type="number" min="5" max="120"></div>
+    <div><label>שנה ראשונה</label><input id="s-i-year" type="number" min="5" max="120"></div>
+    <div><label>לזכרון עולם</label><input id="s-i-donor" type="number" min="5" max="120"></div>
+  </div>
+  <div class="row">
+    <div><label>שלטים בשקף כנפיים</label><input id="s-per" type="number" min="4" max="20"></div>
+    <div><label>כרטיסים בשקף גדול</label><input id="s-perw" type="number" min="1" max="3"></div>
+    <div><label>שבוע כולל שבת</label><select id="s-shabbat">
+      <option value="true">כן — ראשון עד שבת</option><option value="false">לא — עד שישי בערב</option></select></div>
+  </div>
+
+  <h3>עמוד לזכרון עולם</h3>
+  <div class="row">
+    <div><label>הצג את העמוד</label><select id="s-showdonor">
+      <option value="true">כן</option><option value="false">לא</option></select></div>
+    <div><label>כותרת</label><input id="s-donortitle"></div>
+  </div>
+  <label>טקסט ההקדשה</label><textarea id="s-donortext" rows="3"></textarea>
+  <label style="margin-top:8px">שמות הנפטרים (שורה לכל אחד)</label><textarea id="s-donornames" rows="4"></textarea>
+
+  <h3>כותרות</h3>
+  <div class="row">
+    <div><label>היום</label><input id="s-t-today"></div>
+    <div><label>שבועי</label><input id="s-t-week"></div>
+    <div><label>חודשי</label><input id="s-t-month"></div>
+    <div><label>שנה ראשונה</label><input id="s-t-year"></div>
+  </div>
+  <button class="b-primary" style="margin-top:12px" onclick="collectSettings();toast('ההגדרות עודכנו — שמור לגיטהאב')">עדכן</button>
+</div></div>
+
+<!-- history -->
+<div class="pane" id="p-hist"><div class="card">
+  <h2>היסטוריית שינויים</h2>
+  <p class="muted" style="margin-bottom:10px;line-height:1.6">
+    כל שמירה היא קומיט בגיטהאב. אין צורך במנגנון גיבוי נפרד —
+    ההיסטוריה עצמה היא הארכיון, ואפשר לחזור לכל גרסה.
+  </p>
+  <button onclick="loadHistory()">רענן</button>
+  <div id="hist" style="margin-top:12px"></div>
+</div></div>
+
+<div class="bar"><div class="wrap" style="display:flex;gap:8px;align-items:center;width:100%">
+  <button class="b-primary" onclick="saveAll()">שמור לגיטהאב</button>
+  <button onclick="reload()">טען מחדש מגיטהאב</button>
+  <span id="dirty" class="muted"></span>
+</div></div>
+</div></div>
+
+<div id="toast"></div>
+
+<!-- @hebcal/core 4.5.1, hosted here (not from a CDN): this page holds a write token. -->
+<script src="hebcal-core-4.5.1.min.js"></script>
+<script>
+window.HDate = window.hebcal ? hebcal.HDate : null;
+window.HebrewCalendar = window.hebcal ? hebcal.HebrewCalendar : null;
+window.addEventListener('load',()=>window.dispatchEvent(new Event('hebcal-ready')));
+</script>
+
+<script>
+/* ── state ── */
+const PANEL_VERSION='2.1.0', PANEL_BUILT='2026-08-20';
+let cfg=null, souls=[], settings={}, shas={}, dirty=false;
+const DEF_SETTINGS={synagogueName:'בית כנסת הרומני',synagogueSubtitle:'',synagogueCity:'גדרה',
+  slideIntervalSec:15,todaySlideIntervalSec:20,weeklySlideIntervalSec:20,monthlySlideIntervalSec:12,
+  firstYearSlideIntervalSec:14,donorSlideIntervalSec:12,soulsPerSlide:12,soulsPerWeeklySlide:2,
+  weekIncludesShabbat:true,logoData:'',logoBackdrop:'cream',showDonorSlide:true,
+  donorTitle:'לזכרון עולם בהיכל ה׳',donorText:'',donorNames:'',
+  todayTitle:'אזכרות היום',weeklyTitle:'אזכרות השבוע',monthlyTitle:'אזכרות החודש',
+  firstYearTitle:'אזכרות השנה',lat:31.8133,lon:34.7767};
+
+const MONTHS={'ניסן':1,'אייר':2,'סיון':3,'תמוז':4,'אב':5,'אלול':6,'תשרי':7,'חשון':8,
+  'כסלו':9,'טבת':10,'שבט':11,'אדר':12,'אדר_א':12,'אדר_ב':13};
+const MONTH_NAMES=Object.keys(MONTHS).filter(m=>m!=='אדר_א');
+const DAYS=['א','ב','ג','ד','ה','ו','ז','ח','ט','י','יא','יב','יג','יד','טו','טז','יז','יח','יט','כ',
+  'כא','כב','כג','כד','כה','כו','כז','כח','כט','ל'];
+const DOW=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const setDirty=v=>{dirty=v;
+  document.getElementById('status').className='badge'+(v?' dirty':'');
+  document.getElementById('status').textContent=v?'יש שינויים שלא נשמרו':'מסונכרן';
+  document.getElementById('dirty').textContent=v?'':'הכל שמור';};
+
+/* ── UTF-8 safe base64 ── */
+const b64enc=s=>{const b=new TextEncoder().encode(s);let x='';
+  for(let i=0;i<b.length;i+=0x8000) x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
+  return btoa(x);};
+const b64dec=s=>new TextDecoder().decode(
+  Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+
+/* ── GitHub API ── */
+async function gh(method,path,body,repo){
+  const r=await fetch(`https://api.github.com/repos/${cfg.user}/${repo||cfg.repo}${path}`,{
+    method, headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json',
+      'X-GitHub-Api-Version':'2022-11-28'},
+    body: body?JSON.stringify(body):undefined});
+  const txt=await r.text();
+  let data=null; try{data=JSON.parse(txt);}catch{}
+  if(!r.ok) throw new Error((data&&data.message)||('שגיאה '+r.status));
+  return data;
+}
+async function getFile(name){
+  try{
+    const d=await gh('GET',`/contents/${name}?ref=${cfg.branch}`);
+    shas[cfg.repo+'/'+name]=d.sha;
+    return JSON.parse(b64dec(d.content));
+  }catch(e){ if(/Not Found/i.test(e.message)){shas[cfg.repo+'/'+name]=null;return null;} throw e; }
+}
+async function putFile(name,obj,msg,repo){
+  const key=(repo||cfg.repo)+'/'+name;
+  if(shas[key]===undefined){
+    try{ const cur=await gh('GET',`/contents/${name}?ref=${cfg.branch}`,null,repo); shas[key]=cur.sha; }
+    catch{ shas[key]=null; }
+  }
+  const body={message:msg,content:b64enc(JSON.stringify(obj,null,2)),branch:cfg.branch};
+  if(shas[key]) body.sha=shas[key];
+  const d=await gh('PUT',`/contents/${name}`,body,repo);
+  shas[key]=d.content.sha;
+}
+
+/* ── connect ── */
+async function connect(){
+  const err=document.getElementById('gate-err'); err.innerHTML='';
+  cfg={user:document.getElementById('g-user').value.trim(),
+       repo:document.getElementById('g-repo').value.trim(),
+       pubrepo:document.getElementById('g-pubrepo').value.trim(),
+       branch:document.getElementById('g-branch').value.trim()||'main',
+       token:document.getElementById('g-token').value.trim()};
+  if(!cfg.user||!cfg.repo||!cfg.token){err.innerHTML='<div class="warn">חסרים פרטים</div>';return;}
+  try{
+    await reload();
+    if(document.getElementById('g-save').checked)
+      localStorage.setItem('syn-cfg',JSON.stringify(cfg));
+    else localStorage.removeItem('syn-cfg');
+    sessionStorage.setItem('syn-cfg',JSON.stringify(cfg));
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').style.display='';
+  }catch(e){ err.innerHTML=`<div class="warn">${esc(e.message)}</div>`; }
+}
+function logout(){
+  localStorage.removeItem('syn-cfg'); sessionStorage.removeItem('syn-cfg');
+  location.reload();
+}
+async function reload(){
+  const s=await getFile('souls.json');
+  souls=Array.isArray(s)?s:[];
+  const st=await getFile('settings.json');
+  settings={...DEF_SETTINGS,...(st||{})};
+  fillSettings(); drawTable(); setDirty(false);
+  toast(`נטענו ${souls.length} רשומות`);
+}
+
+/* ── yahrzeit status (browser hebcal) ── */
+function parseYear(s){if(!s)return null;const v={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,
+  'י':10,'כ':20,'ל':30,'מ':40,'נ':50,'ס':60,'ע':70,'פ':80,'צ':90,'ק':100,'ר':200,'ש':300,'ת':400};
+  let n=0;for(const c of s.replace(/['"״׳\s]/g,''))n+=v[c]||0;return n>0?n+5000:null;}
+function parseDay(s){return s?(DAYS.indexOf(s.replace(/['"״׳]/g,''))+1||null):null;}
+
+function status(s){
+  if(!window.HDate||!s.day||!s.month) return {};
+  try{
+    const today=new HDate(new Date()), tAbs=today.abs(), tY=today.getFullYear();
+    const m=MONTHS[s.month], d=parseDay(s.day), y=parseYear(s.year);
+    if(!m||!d) return {};
+    let death=null;
+    if(y){ try{death=new HDate(d,m,y);}catch{ try{death=new HDate(d,m===13?12:m,y);}catch{} } }
+    if(death&&death.getFullYear()===tY) return {firstYear:true};
+    let next=null;
+    if(death&&HebrewCalendar.getYahrzeit){
+      for(const yr of [tY,tY+1]){const c=HebrewCalendar.getYahrzeit(yr,death);
+        if(c&&c.abs()>=tAbs){next=c;break;}}
+    }else{
+      for(const yr of [tY,tY+1]){for(const dd of [d,d-1]){if(dd<1)continue;
+        try{const c=new HDate(dd,m,yr);if(c.abs()>=tAbs){next=c;break;}}catch{}}
+        if(next)break;}
+    }
+    if(!next) return {};
+    const du=next.abs()-tAbs;
+    const end=tAbs+((settings.weekIncludesShabbat===false?5:6)-today.getDay());
+    return {today:du===0, week:du>0&&next.abs()<=end, days:du, dow:DOW[next.getDay()]};
+  }catch{return {};}
+}
+
+/* ── table ── */
+function drawTable(){
+  const q=(document.getElementById('q').value||'').trim();
+  const f=document.getElementById('filter').value;
+  const rows=souls.map(s=>({s,st:status(s)})).filter(({s,st})=>{
+    if(q&&!(s.name||'').includes(q)&&!(s.parent||'').includes(q))return false;
+    if(f==='today')return st.today; if(f==='week')return st.week;
+    if(f==='year')return st.firstYear; if(f==='men')return s.gender!=='נקבה';
+    if(f==='women')return s.gender==='נקבה'; if(f==='bad')return !s.day||!s.month;
+    return true;});
+  document.getElementById('count').textContent=
+    `${rows.length} מתוך ${souls.length} · ${souls.filter(s=>s.gender!=='נקבה').length} גברים, `+
+    `${souls.filter(s=>s.gender==='נקבה').length} נשים · `+
+    `${souls.filter(s=>s.public).length} מאושרים לפרסום באתר`;
+  document.getElementById('tbl').innerHTML=
+    `<tr><th>שם</th><th>הורה</th><th>תאריך עברי</th><th>סטטוס</th><th>פרסום</th><th></th></tr>`+
+    rows.map(({s,st})=>{
+      const tag=st.today?'<span class="tag t-today">היום</span>'
+        :st.week?`<span class="tag t-week">${esc(st.dow||'השבוע')}</span>`
+        :st.firstYear?'<span class="tag t-year">שנה ראשונה</span>':'';
+      const bad=(!s.day||!s.month)?'<span class="muted">חסר תאריך</span>':'';
+      return `<tr class="${st.today?'today':st.week?'week':''}">
+        <td><b>${esc(s.name)}</b></td>
+        <td class="muted">${esc((s.gender==='נקבה'?'בת ':'בן ')+(s.parent||''))}</td>
+        <td class="muted">${esc([s.day,s.month,s.year].filter(Boolean).join(' '))}</td>
+        <td>${tag}${bad}</td>
+        <td><button class="b-sm ${s.public?'b-gold':''}" onclick="togglePublic(${s.id})"
+            title="${s.public?'מופיע גם באתר הציבורי':'מופיע רק על המסך בבית הכנסת'}"
+          >${s.public?'גם באתר':'מסך בלבד'}</button></td>
+        <td style="white-space:nowrap">
+          <button class="b-sm" onclick="editSoul(${s.id})">ערוך</button>
+          <button class="b-sm b-danger" onclick="delSoul(${s.id})">מחק</button></td></tr>`;
+    }).join('');
+}
+
+/* ── form ── */
+function fillSelects(){
+  document.getElementById('f-day').innerHTML='<option value=""></option>'+DAYS.map(d=>`<option>${d}</option>`).join('');
+  document.getElementById('f-month').innerHTML='<option value=""></option>'+
+    MONTH_NAMES.map(m=>`<option value="${m}">${m==='אדר_ב'?"אדר ב'":m}</option>`).join('');
+}
+const V=id=>document.getElementById(id).value.trim();
+function clearForm(){['f-id','f-name','f-parent','f-donor','f-year','f-greg'].forEach(i=>document.getElementById(i).value='');
+  ['f-day','f-month'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('f-gender').value='זכר';
+  document.getElementById('f-type').value='עילוי נשמת';
+  document.getElementById('f-public').value='false';
+  document.getElementById('form-title').textContent='הוספת נפטר';}
+function editSoul(id){
+  const s=souls.find(x=>x.id===id); if(!s)return;
+  document.getElementById('f-id').value=s.id;
+  document.getElementById('f-name').value=s.name||'';
+  document.getElementById('f-gender').value=s.gender||'זכר';
+  document.getElementById('f-parent').value=s.parent||'';
+  document.getElementById('f-donor').value=s.donor||'';
+  document.getElementById('f-day').value=s.day||'';
+  document.getElementById('f-month').value=s.month||'';
+  document.getElementById('f-year').value=s.year||'';
+  document.getElementById('f-greg').value=s.gregorian||'';
+  document.getElementById('f-type').value=s.type||'עילוי נשמת';
+  document.getElementById('f-public').value=String(s.public===true);
+  document.getElementById('form-title').textContent='עריכת נפטר';
+  document.querySelectorAll('nav button')[1].click();
+  window.scrollTo(0,0);
+}
+function saveSoul(){
+  if(!V('f-name')){toast('חסר שם');return;}
+  const rec={name:V('f-name'),gender:V('f-gender'),parent:V('f-parent'),donor:V('f-donor'),
+    day:V('f-day'),month:V('f-month'),year:V('f-year'),gregorian:V('f-greg'),type:V('f-type'),
+    public:V('f-public')==='true'};
+  const id=parseInt(V('f-id'));
+  if(id){ const i=souls.findIndex(s=>s.id===id); souls[i]={...souls[i],...rec}; }
+  else { souls.push({id: souls.length?Math.max(...souls.map(s=>s.id))+1:1, ...rec}); }
+  clearForm(); drawTable(); setDirty(true);
+  toast(id?'הרשומה עודכנה':'הרשומה נוספה');
+  document.querySelectorAll('nav button')[0].click();
+}
+function togglePublic(id){
+  const s=souls.find(x=>x.id===id); if(!s)return;
+  if(!s.public && !confirm(
+    `לפרסם את "${s.name}" באתר הציבורי?\n\n`+
+    `השם ושם ההורה יהיו גלויים לכל אדם באינטרנט וייסרקו על ידי גוגל.\n`+
+    `אשר רק אם המשפחה נתנה אישור מפורש.`)) return;
+  s.public=!s.public; drawTable(); setDirty(true);
+}
+
+function delSoul(id){
+  const s=souls.find(x=>x.id===id);
+  if(!confirm(`למחוק את ${s.name}?\nהמחיקה תיכנס לתוקף רק אחרי שמירה לגיטהאב.`))return;
+  souls=souls.filter(x=>x.id!==id); drawTable(); setDirty(true);
+}
+
+/* ── CSV ── */
+const HEADER_BASE=['id','שם','מין','שם האם\\האב','תורם','יום','חודש','שנה','תאריך לועזי','מסכים'];
+const HEADER=[...HEADER_BASE,'מפורסם באתר'];
+function csvLine(l){const r=[];let c='',q=false;
+  for(let i=0;i<l.length;i++){const ch=l[i];
+    if(ch==='"'){ if(q&&l[i+1]==='"'){c+='"';i++;} else q=!q; }
+    else if(ch===','&&!q){r.push(c.trim());c='';} else c+=ch;}
+  r.push(c.trim());return r;}
+function toCSV(list,compat){
+  const head=compat?HEADER_BASE:HEADER;
+  const rows=list.map(s=>{
+    const base=[s.id,s.name,s.gender,s.parent||'',s.donor||'',s.day||'',s.month||'',
+      s.year||'',s.gregorian||'',s.type||'עילוי נשמת'];
+    return compat?base:[...base,s.public?'כן':'לא'];
+  });
+  return '\ufeff'+[head,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+}
+function dl(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+}
+function exportCSV(who){
+  const compat=document.getElementById('csv-fmt').value==='compat';
+  const list=who==='men'?souls.filter(s=>s.gender!=='נקבה')
+    :who==='women'?souls.filter(s=>s.gender==='נקבה'):souls;
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const stamp=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
+  dl(`souls-${who}-${compat?'compat':'full'}-${stamp}.csv`,
+     toCSV(list,compat),'text/csv;charset=utf-8');
+  toast(compat?'ייצוא תואם — בלי דגל הפרסום':'ייצוא מלא');
+}
+
+function fmtNote(){
+  const compat=document.getElementById('csv-fmt').value==='compat';
+  document.getElementById('fmt-note').innerHTML = compat
+    ? 'בדיוק המבנה שהתוכנה השנייה מייצאת ויודעת לקרוא. <b>אין בו את דגל הפרסום</b> — '+
+      'אם תטען אותו בחזרה לכאן, האישורים הקיימים יישמרו לפי שם ותאריך ולא יאבדו.'
+    : 'הפורמט של המערכת שלנו. כולל עמודה אחת-עשרה עם כן/לא לפרסום באתר. '+
+      'התוכנה השנייה עלולה להתבלבל מהעמודה הנוספת — בשבילה בחר את הפורמט התואם.';
+}
+function exportJSON(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  dl(`souls-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,
+     JSON.stringify(souls,null,2),'application/json');
+}
+
+const normKey=s=>[(s.name||'').trim().replace(/\s+/g,' '),(s.day||'').trim(),
+  (s.month||'').replace('_ב',"ב'").trim(),(s.parent||'').trim()].join('|').toLowerCase();
+
+async function doImport(mode){
+  const f=document.getElementById('csv-in').files[0];
+  const out=document.getElementById('imp-out');
+  if(!f){out.innerHTML='<div class="warn">לא נבחר קובץ</div>';return;}
+  const text=(await f.text()).replace(/^\ufeff/,'');
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  const inc=[];
+  for(let i=1;i<lines.length;i++){const r=csvLine(lines[i]);
+    if(!r[1]||!r[1].trim())continue;
+    inc.push({name:r[1].trim(),gender:(r[2]||'זכר').trim(),parent:(r[3]||'').trim(),
+      donor:(r[4]||'').trim(),day:(r[5]||'').trim(),month:(r[6]||'').trim(),
+      year:(r[7]||'').trim(),gregorian:(r[8]||'').trim(),type:(r[9]||'עילוי נשמת').trim(),
+      _pub: r.length>10 ? /^(כן|yes|true|1)$/i.test((r[10]||'').trim()) : null});}
+  if(!inc.length){out.innerHTML='<div class="warn">לא נמצאו רשומות</div>';return;}
+
+  const prevByKey=new Map(souls.map(s=>[normKey(s),s]));
+  const prevByName=new Map(souls.map(s=>[s.name,s]));
+  const resolvePub=s=>{
+    if(s._pub!==null) return s._pub;                       // the file said so
+    const p=prevByKey.get(normKey(s))||prevByName.get(s.name);
+    return p ? p.public===true : false;                    // otherwise keep what we had
+  };
+
+  if(mode==='append'){
+    const have=new Set(souls.map(normKey)); let n=0,dup=0;
+    let maxId=souls.length?Math.max(...souls.map(s=>s.id)):0;
+    inc.forEach(s=>{ if(have.has(normKey(s))){dup++;return;}
+      const {_pub,...rest}=s;
+      souls.push({id:++maxId,...rest,public:resolvePub(s)}); have.add(normKey(s)); n++; });
+    drawTable(); setDirty(true);
+    out.innerHTML=`<div class="ok">נוספו ${n} רשומות · ${dup} כפילויות דולגו</div>`;
+    return;
+  }
+
+  const incNames=new Set(inc.map(s=>s.name)), incKeys=new Set(inc.map(normKey));
+  const curNames=new Set(souls.map(s=>s.name));
+  const removed=souls.filter(s=>!incKeys.has(normKey(s))&&!incNames.has(s.name));
+  const added=inc.filter(s=>!curNames.has(s.name));
+  const keepPub=inc.filter(s=>s._pub===null).length;
+  out.innerHTML=`
+    <div class="note">בקובץ <b>${inc.length}</b> רשומות · כרגע <b>${souls.length}</b><br>
+      נוספים: ${added.length} · יימחקו: <b style="color:#c62828">${removed.length}</b>
+      ${keepPub?`<br><span class="muted">אין בקובץ עמודת פרסום — אישורי הפרסום הקיימים יישמרו</span>`:''}</div>
+    ${removed.length?`<div class="warn" style="margin-top:8px">
+      <b>השמות הבאים יימחקו מהמסך:</b><ul style="margin:6px 18px 0">
+      ${removed.map(s=>`<li>${esc(s.name)} · ${esc(s.parent||'')}</li>`).join('')}</ul></div>`:''}
+    <button class="b-danger" style="margin-top:10px" onclick="confirmReplace()">אני מאשר — החלף הכל</button>`;
+  window._pendingReplace=inc;
+}
+function confirmReplace(){
+  const prevByKey=new Map(souls.map(s=>[normKey(s),s]));
+  const prevByName=new Map(souls.map(s=>[s.name,s]));
+  souls=window._pendingReplace.map((s,i)=>{
+    const {_pub,...rest}=s;
+    const p=prevByKey.get(normKey(s))||prevByName.get(s.name);
+    return {id:i+1,...rest, public: _pub!==null ? _pub : (p ? p.public===true : false)};
+  });
+  window._pendingReplace=null;
+  document.getElementById('imp-out').innerHTML='<div class="ok">הרשימה הוחלפה. שמור לגיטהאב כדי להחיל.</div>';
+  drawTable(); setDirty(true);
+}
+
+/* ── settings ── */
+function fillSettings(){
+  const g=(id,v)=>document.getElementById(id).value=v??'';
+  g('s-name',settings.synagogueName); g('s-city',settings.synagogueCity);
+  g('s-sub',settings.synagogueSubtitle);
+  g('s-i-wings',settings.slideIntervalSec); g('s-i-today',settings.todaySlideIntervalSec);
+  g('s-i-week',settings.weeklySlideIntervalSec); g('s-i-month',settings.monthlySlideIntervalSec);
+  g('s-i-year',settings.firstYearSlideIntervalSec); g('s-i-donor',settings.donorSlideIntervalSec);
+  g('s-per',settings.soulsPerSlide); g('s-perw',settings.soulsPerWeeklySlide);
+  g('s-logobg',settings.logoBackdrop);
+  g('s-shabbat',String(settings.weekIncludesShabbat!==false));
+  g('s-showdonor',String(settings.showDonorSlide!==false));
+  g('s-donortitle',settings.donorTitle); g('s-donortext',settings.donorText);
+  g('s-donornames',settings.donorNames);
+  g('s-t-today',settings.todayTitle); g('s-t-week',settings.weeklyTitle);
+  g('s-t-month',settings.monthlyTitle); g('s-t-year',settings.firstYearTitle);
+  showLogo();
+}
+function showLogo(){
+  document.getElementById('logo-prev').innerHTML = settings.logoData
+    ? `<img src="${settings.logoData}" style="width:80px;height:80px;object-fit:contain;
+        border-radius:50%;border:2px solid var(--gold);background:${
+        settings.logoBackdrop==='white'?'#fff':settings.logoBackdrop==='none'?'transparent':'#f7eeda'}">`
+    : '<span class="muted">לא הועלה לוגו</span>';
+}
+function uploadLogo(f){
+  if(!f)return;
+  if(f.size>900*1024){toast('הקובץ גדול מדי — עד 900KB');return;}
+  const r=new FileReader();
+  r.onload=()=>{settings.logoData=r.result;showLogo();setDirty(true);toast('הלוגו נטען — שמור לגיטהאב');};
+  r.readAsDataURL(f);
+}
+function collectSettings(){
+  const n=id=>parseInt(document.getElementById(id).value)||undefined;
+  const v=id=>document.getElementById(id).value;
+  Object.assign(settings,{
+    synagogueName:v('s-name'), synagogueCity:v('s-city'), synagogueSubtitle:v('s-sub'),
+    slideIntervalSec:n('s-i-wings'), todaySlideIntervalSec:n('s-i-today'),
+    weeklySlideIntervalSec:n('s-i-week'), monthlySlideIntervalSec:n('s-i-month'),
+    firstYearSlideIntervalSec:n('s-i-year'), donorSlideIntervalSec:n('s-i-donor'),
+    soulsPerSlide:n('s-per'), soulsPerWeeklySlide:n('s-perw'),
+    logoBackdrop:v('s-logobg'), weekIncludesShabbat:v('s-shabbat')==='true',
+    showDonorSlide:v('s-showdonor')==='true', donorTitle:v('s-donortitle'),
+    donorText:v('s-donortext'), donorNames:v('s-donornames'),
+    todayTitle:v('s-t-today'), weeklyTitle:v('s-t-week'),
+    monthlyTitle:v('s-t-month'), firstYearTitle:v('s-t-year')});
+  showLogo(); setDirty(true);
+}
+
+/* ── save ── */
+async function saveAll(){
+  collectSettings();
+  try{
+    document.getElementById('status').textContent='שומר…';
+    const when=new Date().toLocaleString('he-IL');
+    await putFile('souls.json',souls,`עדכון רשימת נפטרים (${souls.length}) — ${when}`);
+    await putFile('settings.json',settings,`עדכון הגדרות — ${when}`);
+    let pubMsg='';
+    if(cfg.pubrepo){
+      // Only what the family approved, and only the fields the site needs.
+      const pub=souls.filter(s=>s.public===true).map(s=>({
+        name:s.name, gender:s.gender, parent:s.parent||'',
+        day:s.day||'', month:s.month||'', year:s.year||''}));
+      await putFile('names.json',{generated:new Date().toISOString(),count:pub.length,names:pub},
+        `עדכון שמות לאתר (${pub.length}) — ${when}`, cfg.pubrepo);
+      pubMsg=` · ${pub.length} שמות פורסמו לאתר`;
+    }
+    setDirty(false); toast('נשמר. הפאי ימשוך תוך 5 דקות'+pubMsg);
+  }catch(e){ toast('שגיאה: '+e.message); setDirty(true); }
+}
+
+async function loadHistory(){
+  const el=document.getElementById('hist');
+  el.innerHTML='<span class="muted">טוען…</span>';
+  try{
+    const c=await gh('GET',`/commits?sha=${cfg.branch}&per_page=20`);
+    el.innerHTML=c.map(x=>`<div style="border-bottom:1px solid #f0ede4;padding:7px 0">
+      <div>${esc(x.commit.message.split('\n')[0])}</div>
+      <div class="muted">${new Date(x.commit.author.date).toLocaleString('he-IL')} ·
+        <a href="${x.html_url}" target="_blank">צפה בשינוי</a></div></div>`).join('');
+  }catch(e){ el.innerHTML=`<div class="warn">${esc(e.message)}</div>`; }
+}
+
+function tab(btn,id){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  if(id==='p-hist')loadHistory();
+}
+
+window.addEventListener('beforeunload',e=>{ if(dirty){e.preventDefault();e.returnValue='';} });
+window.addEventListener('hebcal-ready',()=>{ if(souls.length)drawTable(); });
+
+fillSelects(); fmtNote();
+document.getElementById('pver').textContent='v'+PANEL_VERSION;
+document.getElementById('pver').title='נבנה '+PANEL_BUILT;
+(function(){
+  const saved=sessionStorage.getItem('syn-cfg')||localStorage.getItem('syn-cfg');
+  if(!saved)return;
+  const c=JSON.parse(saved);
+  document.getElementById('g-user').value=c.user||'';
+  document.getElementById('g-repo').value=c.repo||'';
+  document.getElementById('g-pubrepo').value=c.pubrepo||'';
+  document.getElementById('g-branch').value=c.branch||'main';
+  document.getElementById('g-token').value=c.token||'';
+  if(localStorage.getItem('syn-cfg'))document.getElementById('g-save').checked=true;
+  if(c.token)connect();
+})();
+</script>
+</body>
+</html>
