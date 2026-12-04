@@ -661,7 +661,10 @@ async function saveAll(){
       const pub=souls.filter(s=>s.public===true).map(s=>({
         name:s.name, gender:s.gender, parent:s.parent||'',
         day:s.day||'', month:s.month||'', year:s.year||''}));
-      await putFile('names.json',{generated:new Date().toISOString(),count:pub.length,names:pub},
+      // Encoded (base64), so the names are not plain text for search engines in the public repo.
+      const u8=new TextEncoder().encode(JSON.stringify(pub)); let bin='';
+      for(let i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
+      await putFile('names.json',{generated:new Date().toISOString(),count:pub.length,enc:'b64',data:btoa(bin)},
         `עדכון שמות לאתר (${pub.length}) — ${when}`, cfg.pubrepo);
       pubMsg=` · ${pub.length} שמות פורסמו לאתר`;
     }
