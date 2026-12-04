@@ -105,6 +105,7 @@ tr.today{background:#fff8e1}tr.week{background:#f3f6ff}
   <button class="on" onclick="tab(this,'p-souls')">נפטרים</button>
   <button onclick="tab(this,'p-add')">הוספה</button>
   <button onclick="tab(this,'p-csv')">קבצים</button>
+  <button onclick="tab(this,'p-les')">שיעורים</button>
   <button onclick="tab(this,'p-set')">הגדרות</button>
   <button onclick="tab(this,'p-hist')">היסטוריה</button>
 </nav>
@@ -185,6 +186,17 @@ tr.today{background:#fff8e1}tr.week{background:#f3f6ff}
     </div>
   </div>
 </div>
+
+<!-- lessons: shown on the public site's home page (lessons.json) -->
+<div class="pane" id="p-les"><div class="card">
+  <h2>שיעורים</h2>
+  <p class="muted" style="margin-bottom:10px;line-height:1.6">
+    השיעורים מוצגים בעמוד הבית של האתר. רק שיעור מסומן "מוצג באתר" עולה לאתר.
+    השינויים עולים אחרי "שמור לגיטהאב" למטה.
+  </p>
+  <div id="les-list"></div>
+  <button class="b-gold" style="margin-top:10px" onclick="addLesson()">+ שיעור חדש</button>
+</div></div>
 
 <!-- settings -->
 <div class="pane" id="p-set"><div class="card">
@@ -614,8 +626,31 @@ function fillSettings(){
   g('s-donornames',settings.donorNames);
   g('s-t-today',settings.todayTitle); g('s-t-week',settings.weeklyTitle);
   g('s-t-month',settings.monthlyTitle); g('s-t-year',settings.firstYearTitle);
-  showLogo();
+  showLogo(); drawLessons();
 }
+
+/* ── lessons ── */
+const LES_FIELDS=[['title','כותרת','שיעור עם הרב …'],['when','מתי','למשל: בכל יום שני / היום'],
+  ['time','שעה','20:00'],['dedication','לעילוי נשמת / הקדשה',''],['note','הערה','נא להגיע ולהביא גם חברים']];
+function drawLessons(){
+  const L=settings.lessons=settings.lessons||[];
+  document.getElementById('les-list').innerHTML = L.length ? L.map((l,i)=>`
+    <div style="border:1px solid #e4dcc4;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fffdf6">
+      <div class="row">${LES_FIELDS.slice(0,3).map(([k,lbl,ph])=>`<div><label>${lbl}</label>
+        <input value="${esc(l[k]||'')}" placeholder="${esc(ph)}" oninput="lesSet(${i},'${k}',this.value)"></div>`).join('')}</div>
+      ${LES_FIELDS.slice(3).map(([k,lbl,ph])=>`<label>${lbl}</label>
+        <input value="${esc(l[k]||'')}" placeholder="${esc(ph)}" oninput="lesSet(${i},'${k}',this.value)">`).join('')}
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+        <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto"
+          ${l.active!==false?'checked':''} onchange="lesSet(${i},'active',this.checked)"> מוצג באתר</label>
+        <button class="b-sm b-danger" onclick="delLesson(${i})">מחק</button>
+      </div>
+    </div>`).join('') : '<div class="muted">אין שיעורים. לחצו "+ שיעור חדש".</div>';
+}
+function lesSet(i,k,v){ settings.lessons[i][k]=v; setDirty(true); }
+function addLesson(){ (settings.lessons=settings.lessons||[]).push({title:'',when:'',time:'',dedication:'',note:'',active:true}); drawLessons(); setDirty(true); }
+function delLesson(i){ if(!confirm('למחוק את השיעור?'))return; settings.lessons.splice(i,1); drawLessons(); setDirty(true); }
+
 function showLogo(){
   document.getElementById('logo-prev').innerHTML = settings.logoData
     ? `<img src="${settings.logoData}" style="width:80px;height:80px;object-fit:contain;
@@ -667,6 +702,10 @@ async function saveAll(){
       await putFile('names.json',{generated:new Date().toISOString(),count:pub.length,enc:'b64',data:btoa(bin)},
         `עדכון שמות לאתר (${pub.length}) — ${when}`, cfg.pubrepo);
       pubMsg=` · ${pub.length} שמות פורסמו לאתר`;
+      const les=(settings.lessons||[]).filter(l=>l.active!==false&&(l.title||'').trim())
+        .map(({title,when,time,dedication,note})=>({title,when,time,dedication,note}));
+      await putFile('lessons.json',{generated:new Date().toISOString(),lessons:les},
+        `עדכון שיעורים לאתר (${les.length}) — ${when}`, cfg.pubrepo);
     }
     setDirty(false); toast('נשמר. הפאי ימשוך תוך 5 דקות'+pubMsg);
   }catch(e){ toast('שגיאה: '+e.message); setDirty(true); }
